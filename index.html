@@ -37,7 +37,8 @@
 
 <input type="number" id="otherExpense" placeholder="Service / Maintenance / Insurance ₹">
 
-<button onclick="addEntry()">Save</button>
+<button id="saveBtn" onclick="addEntry()">Save</button>
+<button id="cancelEditBtn" type="button" class="cancel-edit hidden" onclick="cancelEdit()">Cancel edit</button>
 
 </div>
 
@@ -62,19 +63,43 @@
 
 <div class="card">
 <div class="table-wrapper">
-<table>
+<table id="entriesTable">
 
 <thead>
 <tr>
-<th>Date</th>
-<th>Earnings</th>
-<th>Expenses</th>
-<th>Profit</th>
-<th></th>
+<th rowspan="2">Date</th>
+<th colspan="3" class="earnings-group">Earnings</th>
+<th colspan="4" class="expenses-group">Expenses</th>
+<th rowspan="2">Profit</th>
+<th rowspan="2">Actions</th>
+</tr>
+<tr>
+<th>Uber</th>
+<th>Other</th>
+<th>Total</th>
+<th>Fuel</th>
+<th>Daily</th>
+<th>Other</th>
+<th>Total</th>
 </tr>
 </thead>
 
 <tbody id="tableBody"></tbody>
+
+<tfoot>
+<tr class="totals-row">
+<td>Total</td>
+<td id="totalUber">₹0</td>
+<td id="totalOtherEarnings">₹0</td>
+<td id="totalEarnings">₹0</td>
+<td id="totalFuel">₹0</td>
+<td id="totalDaily">₹0</td>
+<td id="totalOtherExpense">₹0</td>
+<td id="totalExpenses">₹0</td>
+<td id="totalProfit" class="profit-positive">₹0</td>
+<td></td>
+</tr>
+</tfoot>
 
 </table>
 </div>

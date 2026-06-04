@@ -1,8 +1,40 @@
 let entries =
 JSON.parse(localStorage.getItem("uberEntries")) || [];
 
+let editingIndex = null;
+
 document.getElementById("date").value =
 new Date().toISOString().split("T")[0];
+
+function normalizeEntry(entry) {
+ let fuel = entry.fuel ?? 0;
+ let dailyExpense = entry.dailyExpense ?? 0;
+ let otherExpense = entry.otherExpense ?? 0;
+ let otherEarnings = entry.otherEarnings ?? 0;
+ let earnings = entry.earnings ?? 0;
+
+ if (entry.fuel === undefined && entry.dailyExpense === undefined &&
+     entry.otherExpense === undefined && entry.expenses != null) {
+  dailyExpense = entry.expenses;
+ }
+
+ let expenses = fuel + dailyExpense + otherExpense;
+ let totalEarnings = earnings + otherEarnings;
+ let profit = entry.profit ?? (totalEarnings - expenses);
+
+ return {
+  date: entry.date,
+  earnings,
+  otherEarnings,
+  fuel,
+  dailyExpense,
+  otherExpense,
+  expenses,
+  profit
+ };
+}
+
+entries = entries.map(normalizeEntry);
 
 function saveData() {
  localStorage.setItem(
@@ -14,66 +46,102 @@ function saveData() {
  updateSummary();
 }
 
-function addEntry() {
-
- let date =
- document.getElementById("date").value;
-
- let earnings =
- Number(document.getElementById("earnings").value);
-
- let otherEarnings =
- Number(document.getElementById("otherEarnings").value);
-
- let fuel =
- Number(document.getElementById("fuel").value);
-
- let dailyExpense =
- Number(document.getElementById("dailyExpense").value);
-
- let otherExpense =
- Number(document.getElementById("otherExpense").value);
-
- let expenses =
- fuel + dailyExpense + otherExpense;
-
- let profit =
- earnings + otherEarnings - expenses;
-
- entries.push({
-  date,
-  earnings,
-  otherEarnings,
-  expenses,
-  profit
- });
-
- saveData();
-
- document.getElementById("earnings").value="";
- document.getElementById("otherEarnings").value="";
- document.getElementById("fuel").value="";
- document.getElementById("dailyExpense").value="";
- document.getElementById("otherExpense").value="";
+function readFormValues() {
+ return {
+  date: document.getElementById("date").value,
+  earnings: Number(document.getElementById("earnings").value) || 0,
+  otherEarnings: Number(document.getElementById("otherEarnings").value) || 0,
+  fuel: Number(document.getElementById("fuel").value) || 0,
+  dailyExpense: Number(document.getElementById("dailyExpense").value) || 0,
+  otherExpense: Number(document.getElementById("otherExpense").value) || 0
+ };
 }
 
-function profitClass(value){
+function buildEntry(values) {
+ let expenses =
+ values.fuel + values.dailyExpense + values.otherExpense;
+ let totalEarnings = values.earnings + values.otherEarnings;
+
+ return {
+  date: values.date,
+  earnings: values.earnings,
+  otherEarnings: values.otherEarnings,
+  fuel: values.fuel,
+  dailyExpense: values.dailyExpense,
+  otherExpense: values.otherExpense,
+  expenses,
+  profit: totalEarnings - expenses
+ };
+}
+
+function clearForm() {
+ document.getElementById("earnings").value = "";
+ document.getElementById("otherEarnings").value = "";
+ document.getElementById("fuel").value = "";
+ document.getElementById("dailyExpense").value = "";
+ document.getElementById("otherExpense").value = "";
+}
+
+function setEditMode(index) {
+ editingIndex = index;
+ let entry = entries[index];
+
+ document.getElementById("date").value = entry.date;
+ document.getElementById("earnings").value = entry.earnings || "";
+ document.getElementById("otherEarnings").value = entry.otherEarnings || "";
+ document.getElementById("fuel").value = entry.fuel || "";
+ document.getElementById("dailyExpense").value = entry.dailyExpense || "";
+ document.getElementById("otherExpense").value = entry.otherExpense || "";
+
+ document.getElementById("saveBtn").innerText = "Update";
+ document.getElementById("cancelEditBtn").classList.remove("hidden");
+ window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function cancelEdit() {
+ editingIndex = null;
+ document.getElementById("date").value =
+  new Date().toISOString().split("T")[0];
+ clearForm();
+ document.getElementById("saveBtn").innerText = "Save";
+ document.getElementById("cancelEditBtn").classList.add("hidden");
+}
+
+function addEntry() {
+ let values = readFormValues();
+ let entry = buildEntry(values);
+
+ if (editingIndex !== null) {
+  entries[editingIndex] = entry;
+  cancelEdit();
+ } else {
+  entries.push(entry);
+  clearForm();
+ }
+
+ saveData();
+}
+
+function profitClass(value) {
  return value < 0 ? "profit-negative" : "profit-positive";
 }
 
-function getDailyTotals(){
+function formatMoney(value) {
+ return "₹" + value;
+}
+
+function getDailyTotals() {
  let byDate = {};
 
- entries.forEach(e=>{
-  if(!byDate[e.date]){
+ entries.forEach(e => {
+  if (!byDate[e.date]) {
    byDate[e.date] = { earnings: 0, expenses: 0 };
   }
-  byDate[e.date].earnings +=
-   e.earnings + (e.otherEarnings || 0);
+  byDate[e.date].earnings += e.earnings + e.otherEarnings;
   byDate[e.date].expenses += e.expenses;
  });
 
- Object.keys(byDate).forEach(date=>{
+ Object.keys(byDate).forEach(date => {
   let day = byDate[date];
   day.profit = day.earnings - day.expenses;
  });
@@ -81,155 +149,178 @@ function getDailyTotals(){
  return byDate;
 }
 
-function getCumulativeProfitByIndex(){
- let byDate = {};
- let cumulative = {};
-
- entries.forEach((entry,index)=>{
-  if(!byDate[entry.date]){
-   byDate[entry.date] = 0;
-  }
-  let rowProfit =
-   entry.earnings +
-   (entry.otherEarnings || 0) -
-   entry.expenses;
-  byDate[entry.date] += rowProfit;
-  cumulative[index] = byDate[entry.date];
- });
-
- return cumulative;
-}
-
-function deleteEntry(index){
- entries.splice(index,1);
+function deleteEntry(index) {
+ if (!confirm("Delete this entry?")) return;
+ entries.splice(index, 1);
+ if (editingIndex === index) cancelEdit();
+ else if (editingIndex !== null && editingIndex > index) editingIndex--;
  saveData();
 }
 
-function renderTable(){
+function editEntry(index) {
+ setEditMode(index);
+}
 
- let tbody =
- document.getElementById("tableBody");
+function getLastEntryIndexByDate() {
+ let last = {};
+ entries.forEach((entry, index) => {
+  if (last[entry.date] === undefined || index > last[entry.date]) {
+   last[entry.date] = index;
+  }
+ });
+ return last;
+}
 
- tbody.innerHTML="";
+function getTableTotals() {
+ let totals = {
+  uber: 0,
+  otherEarnings: 0,
+  earnings: 0,
+  fuel: 0,
+  daily: 0,
+  otherExpense: 0,
+  expenses: 0,
+  profit: 0
+ };
 
- let cumulativeProfit = getCumulativeProfitByIndex();
+ entries.forEach(entry => {
+  totals.uber += entry.earnings;
+  totals.otherEarnings += entry.otherEarnings;
+  totals.earnings += entry.earnings + entry.otherEarnings;
+  totals.fuel += entry.fuel;
+  totals.daily += entry.dailyExpense;
+  totals.otherExpense += entry.otherExpense;
+  totals.expenses += entry.expenses;
+  totals.profit += entry.profit;
+ });
+
+ return totals;
+}
+
+function renderTable() {
+ let tbody = document.getElementById("tableBody");
+ tbody.innerHTML = "";
+
+ let lastByDate = getLastEntryIndexByDate();
+ let dailyTotals = getDailyTotals();
 
  entries
- .map((entry,index)=>({ entry, index }))
- .sort((a,b)=>{
-  let dateDiff =
-   new Date(b.entry.date) - new Date(a.entry.date);
-  if(dateDiff !== 0) return dateDiff;
+ .map((entry, index) => ({ entry, index }))
+ .sort((a, b) => {
+  let dateDiff = new Date(b.entry.date) - new Date(a.entry.date);
+  if (dateDiff !== 0) return dateDiff;
   return a.index - b.index;
  })
- .forEach(({ entry, index })=>{
+ .forEach(({ entry, index }) => {
+  let rowEarnings = entry.earnings + entry.otherEarnings;
+  let isLastOfDay = index === lastByDate[entry.date];
+  let dayProfit = dailyTotals[entry.date]?.profit ?? 0;
+  let profitCell = isLastOfDay
+   ? `<td class="${profitClass(dayProfit)}">${formatMoney(dayProfit)}</td>`
+   : `<td class="profit-cell-empty"></td>`;
 
- let rowEarnings =
- entry.earnings + (entry.otherEarnings || 0);
- let runningProfit = cumulativeProfit[index];
-
- tbody.innerHTML += `
+  tbody.innerHTML += `
  <tr>
  <td>${entry.date}</td>
- <td>₹${rowEarnings}</td>
- <td>₹${entry.expenses}</td>
- <td class="${profitClass(runningProfit)}">₹${runningProfit}</td>
- <td>
- <button class="delete"
- onclick="deleteEntry(${index})">
- X
- </button>
+ <td>${formatMoney(entry.earnings)}</td>
+ <td>${formatMoney(entry.otherEarnings)}</td>
+ <td class="amount-total">${formatMoney(rowEarnings)}</td>
+ <td>${formatMoney(entry.fuel)}</td>
+ <td>${formatMoney(entry.dailyExpense)}</td>
+ <td>${formatMoney(entry.otherExpense)}</td>
+ <td class="amount-total">${formatMoney(entry.expenses)}</td>
+ ${profitCell}
+ <td class="actions-cell">
+ <button type="button" class="btn-edit" onclick="editEntry(${index})">Edit</button>
+ <button type="button" class="btn-delete" onclick="deleteEntry(${index})">Delete</button>
  </td>
  </tr>
  `;
  });
+
+ let totals = getTableTotals();
+
+ document.getElementById("totalUber").innerText = formatMoney(totals.uber);
+ document.getElementById("totalOtherEarnings").innerText =
+  formatMoney(totals.otherEarnings);
+ document.getElementById("totalEarnings").innerText =
+  formatMoney(totals.earnings);
+ document.getElementById("totalFuel").innerText = formatMoney(totals.fuel);
+ document.getElementById("totalDaily").innerText = formatMoney(totals.daily);
+ document.getElementById("totalOtherExpense").innerText =
+  formatMoney(totals.otherExpense);
+ document.getElementById("totalExpenses").innerText =
+  formatMoney(totals.expenses);
+
+ let profitEl = document.getElementById("totalProfit");
+ profitEl.innerText = formatMoney(totals.profit);
+ profitEl.className = profitClass(totals.profit);
 }
 
-function updateSummary(){
-
+function updateSummary() {
  let today = new Date();
-
- let todayStr =
- today.toISOString().split("T")[0];
-
+ let todayStr = today.toISOString().split("T")[0];
  let weekProfit = 0;
  let monthProfit = 0;
  let todayProfit = 0;
-
  let dailyTotals = getDailyTotals();
 
- Object.entries(dailyTotals).forEach(([dateStr, day])=>{
+ Object.entries(dailyTotals).forEach(([dateStr, day]) => {
+  let d = new Date(dateStr);
 
- let d = new Date(dateStr);
+  if (dateStr === todayStr) todayProfit = day.profit;
 
- if(dateStr===todayStr)
- todayProfit = day.profit;
+  let diff = (today - d) / (1000 * 60 * 60 * 24);
 
- let diff =
- (today-d)/(1000*60*60*24);
+  if (diff >= 0 && diff <= 7) weekProfit += day.profit;
 
- if(diff>=0 && diff<=7)
- weekProfit += day.profit;
-
- if(
- d.getMonth()===today.getMonth() &&
- d.getFullYear()===today.getFullYear()
- ){
- monthProfit += day.profit;
- }
-
+  if (
+   d.getMonth() === today.getMonth() &&
+   d.getFullYear() === today.getFullYear()
+  ) {
+   monthProfit += day.profit;
+  }
  });
 
- ["todayProfit","weeklyProfit","monthlyProfit"]
- .forEach((id, i)=>{
+ ["todayProfit", "weeklyProfit", "monthlyProfit"].forEach((id, i) => {
   let value = [todayProfit, weekProfit, monthProfit][i];
   let el = document.getElementById(id);
-  el.innerText = "₹"+value;
+  el.innerText = "₹" + value;
   el.className = profitClass(value);
  });
 }
 
 function exportCSV() {
+ let csv =
+  "Date,Uber Earnings,Other Earnings,Total Earnings,Fuel,Daily Expense,Other Expense,Total Expenses,Profit\n";
 
-    let csv =
-    "Date,Uber Earnings,Other Earnings,Total Earnings,Expenses,Profit\n";
-   
-    entries.forEach(entry => {
-   
-     let other = entry.otherEarnings || 0;
-     let total = entry.earnings + other;
-   
-     csv +=
-     `${entry.date},${entry.earnings},${other},${total},${entry.expenses},${entry.profit}\n`;
-   
-    });
-   
-    let blob = new Blob(
-     [csv],
-     { type: "text/csv;charset=utf-8;" }
-    );
-   
-    let link =
-    document.createElement("a");
-   
-    let url =
-    URL.createObjectURL(blob);
-   
-    link.href = url;
-   
-    let today =
-    new Date().toISOString().split("T")[0];
-   
-    link.download =
-    `Uber_Backup_${today}.csv`;
-   
-    document.body.appendChild(link);
-   
-    link.click();
-   
-    document.body.removeChild(link);
-   }
+ let lastByDate = getLastEntryIndexByDate();
+ let dailyTotals = getDailyTotals();
 
-   
+ entries.forEach((entry, index) => {
+  let total = entry.earnings + entry.otherEarnings;
+  let profitCol = "";
+  if (index === lastByDate[entry.date]) {
+   profitCol = dailyTotals[entry.date]?.profit ?? 0;
+  }
+  csv +=
+   `${entry.date},${entry.earnings},${entry.otherEarnings},${total},${entry.fuel},${entry.dailyExpense},${entry.otherExpense},${entry.expenses},${profitCol}\n`;
+ });
+
+ let totals = getTableTotals();
+ csv +=
+  `Total,${totals.uber},${totals.otherEarnings},${totals.earnings},${totals.fuel},${totals.daily},${totals.otherExpense},${totals.expenses},${totals.profit}\n`;
+
+ let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+ let link = document.createElement("a");
+ let url = URL.createObjectURL(blob);
+ link.href = url;
+ let today = new Date().toISOString().split("T")[0];
+ link.download = `Uber_Backup_${today}.csv`;
+ document.body.appendChild(link);
+ link.click();
+ document.body.removeChild(link);
+}
+
 renderTable();
 updateSummary();

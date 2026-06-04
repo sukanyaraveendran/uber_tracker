@@ -100,7 +100,7 @@ button:hover{
 table{
     width:100%;
     border-collapse:collapse;
-    min-width:650px;
+    min-width:900px;
 }
 
 th{
@@ -108,25 +108,88 @@ th{
     color:white;
 }
 
+th.earnings-group{
+    background:#218838;
+}
+
+th.expenses-group{
+    background:#1e7e34;
+}
+
 th,
 td{
-    padding:12px;
+    padding:10px 8px;
     border:1px solid #ddd;
     text-align:center;
     white-space:nowrap;
+    font-size:14px;
 }
 
-.delete{
-    background:#dc3545;
-    color:white;
-    border:none;
-    padding:8px 12px;
-    border-radius:6px;
+.amount-total{
+    font-weight:700;
+    background:#f8f9fa;
+}
+
+.totals-row td{
+    font-weight:700;
+    background:#e9ecef;
+}
+
+.totals-row td.amount-total,
+#totalEarnings,
+#totalExpenses{
+    background:#dee2e6;
+}
+
+.actions-cell{
+    display:flex;
+    gap:6px;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    white-space:normal;
+}
+
+.btn-edit,
+.btn-delete{
+    width:auto;
     min-height:auto;
+    margin:0;
+    padding:6px 10px;
+    font-size:13px;
+    border-radius:6px;
 }
 
-.delete:hover{
+.btn-edit{
+    background:#0d6efd;
+}
+
+.btn-edit:hover{
+    background:#0b5ed7;
+}
+
+.btn-delete{
+    background:#dc3545;
+}
+
+.btn-delete:hover{
     background:#bb2d3b;
+}
+
+.cancel-edit{
+    background:#6c757d;
+}
+
+.cancel-edit:hover{
+    background:#5c636a;
+}
+
+.hidden{
+    display:none;
+}
+
+.profit-cell-empty{
+    background:#fafafa;
 }
 
 /* Phones */
