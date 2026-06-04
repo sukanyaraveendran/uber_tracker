@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uber Earnings Tracker</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#28a745">
+
+<!-- iPhone PWA Support -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Uber Tracker">
+
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🚕 Uber Earnings Tracker</h1>
+
+<div class="card">
+
+<input type="date" id="date">
+
+<input type="number" id="earnings" placeholder="Daily Uber Earnings ₹">
+
+<input type="number" id="otherEarnings" placeholder="Other Earnings ₹">
+
+<input type="number" id="fuel" placeholder="Fuel Expenses₹">
+
+<input type="number" id="dailyExpense" placeholder="Daily Expenses ₹">
+
+<input type="number" id="otherExpense" placeholder="Service / Maintenance / Insurance ₹">
+
+<button onclick="addEntry()">Save</button>
+
+</div>
+
+<div class="stats">
+
+<div class="stat">
+<h3>Today's Profit</h3>
+<p id="todayProfit">₹0</p>
+</div>
+
+<div class="stat">
+<h3>Weekly Profit</h3>
+<p id="weeklyProfit">₹0</p>
+</div>
+
+<div class="stat">
+<h3>Monthly Profit</h3>
+<p id="monthlyProfit">₹0</p>
+</div>
+
+</div>
+
+<div class="card">
+<div class="table-wrapper">
+<table>
+
+<thead>
+<tr>
+<th>Date</th>
+<th>Earnings</th>
+<th>Expenses</th>
+<th>Profit</th>
+<th></th>
+</tr>
+</thead>
+
+<tbody id="tableBody"></tbody>
+
+</table>
+</div>
+
+<button onclick="exportCSV()">Download report</button>
+
+</div>
+
+</div>
+
+<script src="app.js"></script>
+
+<script>
+if ('serviceWorker' in navigator) {
+ navigator.serviceWorker.register('service-worker.js');
+}
+</script>
+
+</body>
+</html>
